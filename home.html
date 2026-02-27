@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VendePro — Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- Protección: sin sesión → regresar al login ANTES de pintar nada -->
+  <script>
+    (function() {
+      try {
+        const s = JSON.parse(localStorage.getItem('vp_session'));
+        if (!s) window.location.replace('index.html');
+      } catch(e) { window.location.replace('index.html'); }
+    })();
+  </script>
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <button class="topbar-menu" onclick="App.toggleSidebar()">☰</button>
+    <div class="topbar-brand">⚡ VendePro</div>
+    <div class="topbar-right">
+      <button class="cart-fab" onclick="App.openCart()">
+        🛒 <span id="cart-count" class="cart-badge">0</span>
+      </button>
+      <button class="btn-icon" onclick="App.logout()" title="Cerrar sesión">⏻</button>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <nav id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <span>Menú</span>
+      <button onclick="App.toggleSidebar()">✕</button>
+    </div>
+    <ul class="sidebar-nav">
+      <li><a href="#" onclick="App.showView('home'); App.closeSidebar()">🏠 Inicio</a></li>
+      <li><a href="#" onclick="App.showView('products'); App.closeSidebar()">🛍️ Productos</a></li>
+      <li><a href="#" onclick="App.showView('new-order'); App.closeSidebar()">📋 Nuevo Pedido</a></li>
+      <li><a href="#" onclick="App.showView('history'); App.closeSidebar()">📂 Historial</a></li>
+      <li><a href="#" onclick="App.showView('clients'); App.closeSidebar()">🏪 Tiendas</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <button class="btn-logout" onclick="App.logout()">Cerrar sesión</button>
+    </div>
+  </nav>
+  <div id="sidebar-overlay" class="sidebar-overlay" onclick="App.closeSidebar()"></div>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    <div class="tab-bar">
+      <button class="tab" data-view="home"      onclick="App.showView('home')">🏠 Inicio</button>
+      <button class="tab" data-view="products"  onclick="App.showView('products')">🛍️ Catálogo</button>
+      <button class="tab" data-view="new-order" onclick="App.showView('new-order')">📋 Pedido</button>
+      <button class="tab" data-view="history"   onclick="App.showView('history')">📂 Historial</button>
+      <button class="tab" data-view="clients"   onclick="App.showView('clients')">🏪 Tiendas</button>
+    </div>
+
+    <!-- HOME -->
+    <div id="view-home" class="view">
+      <div class="home-welcome">
+        <div class="home-welcome-text">
+          <p class="home-greeting" id="home-greeting">Buenos días,</p>
+          <h1 class="home-username" id="home-username">Proveedor</h1>
+          <p class="home-date" id="home-date"></p>
+        </div>
+        <div class="home-welcome-icon">📦</div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card accent">
+          <div class="stat-icon">📋</div>
+          <div class="stat-info"><div class="stat-value" id="stat-orders">0</div><div class="stat-label">Pedidos hoy</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💰</div>
+          <div class="stat-info"><div class="stat-value" id="stat-revenue">$0</div><div class="stat-label">Ventas hoy</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🏪</div>
+          <div class="stat-info"><div class="stat-value" id="stat-clients">0</div><div class="stat-label">Tiendas</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🛍️</div>
+          <div class="stat-info"><div class="stat-value" id="stat-products">0</div><div class="stat-label">Productos</div></div>
+        </div>
+      </div>
+      <div class="home-section-title">Acciones rápidas</div>
+      <div class="quick-actions">
+        <button class="quick-btn primary" onclick="App.showView('new-order')"><span class="quick-btn-icon">➕</span><span>Nuevo Pedido</span></button>
+        <button class="quick-btn" onclick="App.showView('products')"><span class="quick-btn-icon">🛍️</span><span>Catálogo</span></button>
+        <button class="quick-btn" onclick="App.showView('clients')"><span class="quick-btn-icon">🏪</span><span>Tiendas</span></button>
+        <button class="quick-btn" onclick="App.showView('history')"><span class="quick-btn-icon">📂</span><span>Historial</span></button>
+      </div>
+      <div class="home-section-title">Últimos pedidos</div>
+      <div id="home-recent-orders"></div>
+      <div class="home-section-title" style="margin-top:1.5rem">Productos más vendidos</div>
+      <div id="home-top-products" class="home-top-products"></div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div id="view-products" class="view">
+      <div class="view-header">
+        <h2>Catálogo de Productos</h2>
+        <button class="btn-primary sm" onclick="App.openAddProduct()">+ Agregar</button>
+      </div>
+      <div class="search-bar">
+        <input type="text" id="product-search" placeholder="🔍 Buscar producto..." oninput="App.filterProducts()" />
+      </div>
+      <div id="products-grid" class="products-grid"></div>
+    </div>
+
+    <!-- NEW ORDER -->
+    <div id="view-new-order" class="view">
+      <div class="view-header"><h2>Nuevo Pedido</h2></div>
+      <div class="order-form">
+        <div class="form-group">
+          <label>🏪 Tienda / Cliente</label>
+          <select id="order-client"><option value="">— Selecciona una tienda —</option></select>
+        </div>
+        <div class="form-group">
+          <label>🔍 Agregar producto</label>
+          <div class="product-search-wrap">
+            <input type="text" id="order-product-search" placeholder="Escribe nombre del producto..." oninput="App.filterOrderProducts()" />
+            <div id="order-product-dropdown" class="product-dropdown hidden"></div>
+          </div>
+        </div>
+        <div class="order-items-section">
+          <h3>Productos en el pedido</h3>
+          <div id="order-items-list" class="order-items-list">
+            <div class="empty-state">Agrega productos desde el buscador o desde el catálogo 📦</div>
+          </div>
+        </div>
+        <div class="order-total-bar">
+          <span>Total del pedido</span>
+          <span id="order-total" class="total-amount">$0.00</span>
+        </div>
+        <div class="form-group">
+          <label>📝 Notas</label>
+          <textarea id="order-notes" rows="2" placeholder="Ej: Entregar martes..."></textarea>
+        </div>
+        <div class="order-actions">
+          <button class="btn-secondary" onclick="App.clearOrder()">🗑️ Limpiar</button>
+          <button class="btn-primary" onclick="App.saveOrder()">💾 Guardar Pedido</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div id="view-history" class="view">
+      <div class="view-header">
+        <h2>Historial de Pedidos</h2>
+        <select id="history-filter" onchange="App.renderHistory()"><option value="">Todas las tiendas</option></select>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </div>
+
+    <!-- CLIENTS -->
+    <div id="view-clients" class="view">
+      <div class="view-header">
+        <h2>Tiendas / Clientes</h2>
+        <button class="btn-primary sm" onclick="App.openAddClient()">+ Agregar</button>
+      </div>
+      <div id="clients-list" class="clients-list"></div>
+    </div>
+  </main>
+
+  <!-- CARRITO -->
+  <div id="cart-panel" class="cart-panel hidden">
+    <div class="cart-header">
+      <h3>🛒 Pedido actual</h3>
+      <button onclick="App.closeCart()">✕</button>
+    </div>
+    <div id="cart-client-info" class="cart-client-info"></div>
+    <div id="cart-items" class="cart-items"></div>
+    <div class="cart-footer">
+      <div class="cart-total">
+        <span>Total</span><span id="cart-total-amount">$0.00</span>
+      </div>
+      <button class="btn-primary full" onclick="App.saveOrder()">💾 Guardar Pedido</button>
+      <button class="btn-secondary full mt8" onclick="App.closeCart()">Seguir agregando</button>
+    </div>
+  </div>
+  <div id="cart-overlay" class="sidebar-overlay" onclick="App.closeCart()"></div>
+
+  <!-- MODAL GENÉRICO -->
+  <div id="modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-title">Modal</h3>
+        <button onclick="App.closeModal()">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL DETALLE -->
+  <div id="order-detail-modal" class="modal-backdrop hidden">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <h3>Detalle del Pedido</h3>
+        <button onclick="App.closeOrderDetail()">✕</button>
+      </div>
+      <div id="order-detail-body" class="modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="App.closeOrderDetail()">Cerrar</button>
+        <button class="btn-primary" onclick="App.printOrder()">🖨️ Imprimir</button>
+        <button class="btn-accent" onclick="App.exportPDF()">📄 PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="script.js"></script>
+</body>
+</html>

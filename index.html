@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VendePro — Iniciar Sesión</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --c-bg: #0f1117;
+      --c-surface: #181c27;
+      --c-border: #2a3045;
+      --c-accent: #f97316;
+      --c-text: #eef0f6;
+      --c-text-muted: #8890a8;
+      --c-accent-glow: rgba(249,115,22,0.18);
+      --font-display: 'Syne', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --radius-sm: 8px;
+      --transition: 0.2s ease;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; }
+    body {
+      font-family: var(--font-body);
+      background: var(--c-bg);
+      color: var(--c-text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* FONDO ANIMADO */
+    .login-bg {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #0f1117 0%, #1a1230 60%, #0f1117 100%);
+      z-index: 0;
+    }
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.5;
+      animation: blobMove 8s ease-in-out infinite alternate;
+    }
+    .b1 {
+      width: 450px; height: 450px;
+      background: radial-gradient(circle, #f97316 0%, transparent 70%);
+      top: -120px; right: -120px;
+    }
+    .b2 {
+      width: 350px; height: 350px;
+      background: radial-gradient(circle, #6366f1 0%, transparent 70%);
+      bottom: -80px; left: -80px;
+      animation-direction: alternate-reverse;
+      animation-duration: 11s;
+    }
+    .b3 {
+      width: 200px; height: 200px;
+      background: radial-gradient(circle, #f59e0b 0%, transparent 70%);
+      top: 50%; left: 40%;
+      opacity: 0.25;
+      animation-duration: 15s;
+    }
+    @keyframes blobMove {
+      0%   { transform: translate(0,0) scale(1); }
+      100% { transform: translate(30px, 20px) scale(1.15); }
+    }
+
+    /* CARD */
+    .login-card {
+      position: relative;
+      z-index: 10;
+      background: rgba(24,28,39,0.88);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(249,115,22,0.15);
+      border-radius: 28px;
+      padding: 2.8rem 2.2rem 2.2rem;
+      width: 100%;
+      max-width: 400px;
+      margin: 1rem;
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.04),
+        0 24px 80px rgba(0,0,0,0.65),
+        0 0 60px rgba(249,115,22,0.08);
+      animation: cardIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(32px) scale(0.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* LOGO */
+    .login-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 0.4rem;
+    }
+    .logo-icon {
+      font-size: 2.2rem;
+      filter: drop-shadow(0 0 16px #f97316);
+      animation: pulse 2.5s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { filter: drop-shadow(0 0 10px #f97316); }
+      50%      { filter: drop-shadow(0 0 22px #f97316); }
+    }
+    .logo-text {
+      font-family: var(--font-display);
+      font-size: 2.1rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #f97316, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.02em;
+    }
+    .login-sub {
+      color: var(--c-text-muted);
+      font-size: 0.85rem;
+      margin-bottom: 2rem;
+      line-height: 1.4;
+    }
+
+    /* DIVIDER */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      margin-bottom: 1.6rem;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--c-border);
+    }
+    .divider span {
+      font-size: 0.72rem;
+      color: var(--c-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-weight: 600;
+    }
+
+    /* FORM */
+    .form-group { margin-bottom: 1rem; }
+    .form-group label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--c-text-muted);
+      margin-bottom: 0.45rem;
+    }
+    .input-wrap {
+      position: relative;
+    }
+    .input-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1rem;
+      pointer-events: none;
+    }
+    .form-group input {
+      width: 100%;
+      background: rgba(30,35,52,0.8);
+      border: 1.5px solid var(--c-border);
+      color: var(--c-text);
+      border-radius: var(--radius-sm);
+      padding: 0.8rem 1rem 0.8rem 2.6rem;
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+    }
+    .form-group input:focus {
+      outline: none;
+      border-color: var(--c-accent);
+      box-shadow: 0 0 0 3px var(--c-accent-glow);
+      background: rgba(30,35,52,1);
+    }
+    .form-group input::placeholder { color: #4a5268; }
+
+    /* ERROR */
+    .login-error {
+      background: rgba(239,68,68,0.12);
+      border: 1px solid rgba(239,68,68,0.35);
+      color: #fca5a5;
+      padding: 0.65rem 1rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.83rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      animation: shake 0.4s ease;
+    }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%,60%  { transform: translateX(-5px); }
+      40%,80%  { transform: translateX(5px); }
+    }
+
+    /* BUTTON */
+    .btn-login {
+      width: 100%;
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 0.9rem 1.4rem;
+      border-radius: var(--radius-sm);
+      border: none;
+      cursor: pointer;
+      transition: transform var(--transition), box-shadow var(--transition), opacity var(--transition);
+      box-shadow: 0 4px 20px rgba(249,115,22,0.4);
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-bottom: 1.4rem;
+    }
+    .btn-login:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(249,115,22,0.5);
+    }
+    .btn-login:active {
+      transform: translateY(0);
+      opacity: 0.9;
+    }
+    .btn-login.loading {
+      opacity: 0.7;
+      pointer-events: none;
+    }
+    .btn-login .arrow {
+      transition: transform var(--transition);
+    }
+    .btn-login:hover .arrow { transform: translateX(4px); }
+
+    /* HINT */
+    .login-hint {
+      text-align: center;
+      color: var(--c-text-muted);
+      font-size: 0.78rem;
+    }
+    .login-hint strong { color: var(--c-accent); font-weight: 600; }
+
+    /* BADGE */
+    .demo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      background: rgba(249,115,22,0.1);
+      border: 1px solid rgba(249,115,22,0.25);
+      color: #fb923c;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.25rem 0.7rem;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<div class="login-bg">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+</div>
+
+<div class="login-card">
+
+  <div class="login-logo">
+    <span class="logo-icon">⚡</span>
+    <span class="logo-text">VendePro</span>
+  </div>
+  <p class="login-sub">Sistema digital de pedidos para proveedores en campo</p>
+
+  <div class="divider"><span>Acceso</span></div>
+
+  <div id="login-error" class="login-error hidden">
+    <span>⚠️</span> Usuario o contraseña incorrectos
+  </div>
+
+  <div class="form-group">
+    <label>Usuario</label>
+    <div class="input-wrap">
+      <span class="input-icon">👤</span>
+      <input type="text" id="login-user" placeholder="Escribe tu usuario" autocomplete="username" />
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>Contraseña</label>
+    <div class="input-wrap">
+      <span class="input-icon">🔒</span>
+      <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password" />
+    </div>
+  </div>
+
+  <button class="btn-login" id="btn-ingresar" onclick="doLogin()">
+    Ingresar <span class="arrow">→</span>
+  </button>
+
+  <div style="text-align:center">
+    <span class="demo-badge">🧪 Demo</span>
+    <p class="login-hint" style="margin-top:0.5rem">
+      Usuario: <strong>admin</strong> &nbsp;/&nbsp; Contraseña: <strong>1234</strong>
+    </p>
+  </div>
+
+</div>
+
+<script>
+  // ── STORAGE ──
+  const Store = {
+    get:    (k, d = null) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set:    (k, v)        => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  };
+
+  // ── INIT USUARIOS POR DEFECTO ──
+  if (!Store.get('vp_users')) {
+    Store.set('vp_users', [{ user: 'admin', pass: '1234' }]);
+  }
+
+  // Si ya hay sesión activa, ir directo al home
+  if (Store.get('vp_session')) {
+    window.location.replace('home.html');
+  }
+
+  // ── ENTER KEY ──
+  ['login-user', 'login-pass'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => {
+      if (e.key === 'Enter') doLogin();
+    });
+  });
+
+  // ── LOGIN ──
+  function doLogin() {
+    const user  = document.getElementById('login-user').value.trim();
+    const pass  = document.getElementById('login-pass').value;
+    const users = Store.get('vp_users', []);
+    const found = users.find(u => u.user === user && u.pass === pass);
+    const errEl = document.getElementById('login-error');
+    const btn   = document.getElementById('btn-ingresar');
+
+    if (found) {
+      // Guardar sesión
+      Store.set('vp_session', { user });
+      // Animación de carga y redirigir
+      btn.classList.add('loading');
+      btn.innerHTML = '<span style="animation:spin 0.7s linear infinite;display:inline-block">⏳</span> Entrando...';
+      setTimeout(() => {
+        window.location.href = 'home.html';
+      }, 600);
+    } else {
+      errEl.classList.remove('hidden');
+      document.getElementById('login-pass').value = '';
+      document.getElementById('login-pass').focus();
+      // Ocultar error tras 3s
+      setTimeout(() => errEl.classList.add('hidden'), 3000);
+    }
+  }
+</script>
+
+<style>
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+</style>
+
+</body>
+</html>
