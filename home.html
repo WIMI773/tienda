@@ -106,7 +106,10 @@
     <div id="view-products" class="view">
       <div class="view-header">
         <h2>Catálogo de Productos</h2>
-        <button class="btn-primary sm" onclick="App.openAddProduct()">+ Agregar</button>
+        <div style="display:flex;gap:0.5rem">
+          <button class="btn-secondary sm" onclick="App.resetProducts()" title="Restablecer productos de ejemplo">↺</button>
+          <button class="btn-primary sm" onclick="App.openAddProduct()">+ Agregar</button>
+        </div>
       </div>
       <div class="search-bar">
         <input type="text" id="product-search" placeholder="🔍 Buscar producto..." oninput="App.filterProducts()" />

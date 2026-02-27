@@ -307,16 +307,30 @@ const App = {
       prods.push({ id: 'p' + Date.now(), name, price, sku, img });
     }
     this.saveProducts(prods);
-    this.closeModal();
+    // Cerrar modal primero, luego re-renderizar TODO
+    document.getElementById('modal').classList.add('hidden');
+    document.getElementById('modal-body').innerHTML = '';
+    // Forzar re-render inmediato
     this.renderProducts();
-    this.toast('Producto guardado ✅', 'success');
+    this.renderHome();
+    this.toast(id ? 'Producto actualizado ✅' : 'Producto creado ✅', 'success');
+  },
+
+  resetProducts() {
+    if (!confirm('¿Restablecer los productos de ejemplo? Esto reemplazará todos los productos actuales.')) return;
+    Store.set('vp_products', DEFAULT_PRODUCTS);
+    this.renderProducts();
+    this.renderHome();
+    this.toast('Productos restablecidos ✅', 'success');
   },
 
   deleteProduct(id) {
     if (!confirm('¿Eliminar este producto?')) return;
     this.saveProducts(this.getProducts().filter(p => p.id !== id));
-    this.closeModal();
+    document.getElementById('modal').classList.add('hidden');
+    document.getElementById('modal-body').innerHTML = '';
     this.renderProducts();
+    this.renderHome();
     this.toast('Producto eliminado', 'success');
   },
 
@@ -786,7 +800,10 @@ const App = {
   },
 
   /* ── MODAL ── */
-  closeModal() { document.getElementById('modal').classList.add('hidden'); },
+  closeModal() {
+    document.getElementById('modal').classList.add('hidden');
+    document.getElementById('modal-body').innerHTML = '';
+  },
 
   /* ── UTILS ── */
   fmt(n) {
