@@ -4,19 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VendePro — Dashboard</title>
-  <link rel="stylesheet" href="styles.css" />
+
+  <!-- ── PWA ── -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#f97316" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VendePro" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <link rel="stylesheet" href="styles.css?v=4" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <!-- Protección: sin sesión → regresar al login ANTES de pintar nada -->
-  <script>
-    (function() {
-      try {
-        const s = JSON.parse(localStorage.getItem('vp_session'));
-        if (!s) window.location.replace('index.html');
-      } catch(e) { window.location.replace('index.html'); }
-    })();
-  </script>
 </head>
 <body>
 
@@ -44,9 +45,14 @@
       <li><a href="#" onclick="App.showView('new-order'); App.closeSidebar()">📋 Nuevo Pedido</a></li>
       <li><a href="#" onclick="App.showView('history'); App.closeSidebar()">📂 Historial</a></li>
       <li><a href="#" onclick="App.showView('clients'); App.closeSidebar()">🏪 Tiendas</a></li>
+      <li><a href="#" onclick="App.showView('reports'); App.closeSidebar()">📊 Reportes</a></li>
     </ul>
     <div class="sidebar-footer">
-      <button class="btn-logout" onclick="App.logout()">Cerrar sesión</button>
+      <div style="margin-bottom:0.7rem;padding:0.7rem;background:rgba(249,115,22,0.08);border:1px solid rgba(249,115,22,0.15);border-radius:10px">
+        <div id="sidebar-user-name" style="font-weight:700;font-size:0.88rem;color:#eef0f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
+        <div id="sidebar-user-email" style="font-size:0.72rem;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
+      </div>
+      <button class="btn-logout" onclick="App.logout()">🚪 Cerrar sesión</button>
     </div>
   </nav>
   <div id="sidebar-overlay" class="sidebar-overlay" onclick="App.closeSidebar()"></div>
@@ -59,6 +65,7 @@
       <button class="tab" data-view="new-order" onclick="App.showView('new-order')">📋 Pedido</button>
       <button class="tab" data-view="history"   onclick="App.showView('history')">📂 Historial</button>
       <button class="tab" data-view="clients"   onclick="App.showView('clients')">🏪 Tiendas</button>
+      <button class="tab" data-view="reports"   onclick="App.showView('reports')">📊 Reportes</button>
     </div>
 
     <!-- HOME -->
@@ -94,7 +101,7 @@
         <button class="quick-btn primary" onclick="App.showView('new-order')"><span class="quick-btn-icon">➕</span><span>Nuevo Pedido</span></button>
         <button class="quick-btn" onclick="App.showView('products')"><span class="quick-btn-icon">🛍️</span><span>Catálogo</span></button>
         <button class="quick-btn" onclick="App.showView('clients')"><span class="quick-btn-icon">🏪</span><span>Tiendas</span></button>
-        <button class="quick-btn" onclick="App.showView('history')"><span class="quick-btn-icon">📂</span><span>Historial</span></button>
+        <button class="quick-btn" onclick="App.showView('reports')"><span class="quick-btn-icon">📊</span><span>Reportes</span></button>
       </div>
       <div class="home-section-title">Últimos pedidos</div>
       <div id="home-recent-orders"></div>
@@ -156,7 +163,10 @@
     <!-- HISTORY -->
     <div id="view-history" class="view">
       <div class="view-header">
-        <h2>Historial de Pedidos</h2>
+        <div>
+          <h2>Pedidos Pendientes</h2>
+          <p style="font-size:0.75rem;color:var(--c-text-muted);margin-top:2px">Marca cada pedido como entregado para guardarlo en Reportes</p>
+        </div>
         <select id="history-filter" onchange="App.renderHistory()"><option value="">Todas las tiendas</option></select>
       </div>
       <div id="history-list" class="history-list"></div>
@@ -170,20 +180,56 @@
       </div>
       <div id="clients-list" class="clients-list"></div>
     </div>
+
+    <!-- REPORTS -->
+    <div id="view-reports" class="view">
+      <div class="rpt-header">
+        <h2 class="rpt-title">📊 Reportes</h2>
+        <button class="btn-primary sm" onclick="App.exportReportPDF()">📄 PDF</button>
+      </div>
+      <div class="rpt-tabs">
+        <button class="rpt-tab active" data-period="daily"   onclick="App.switchReportPeriod('daily')">📅 Hoy</button>
+        <button class="rpt-tab"        data-period="weekly"  onclick="App.switchReportPeriod('weekly')">📆 Semana</button>
+        <button class="rpt-tab"        data-period="monthly" onclick="App.switchReportPeriod('monthly')">🗓️ Mes</button>
+        <button class="rpt-tab"        data-period="custom"  onclick="App.switchReportPeriod('custom')">🔎 Fechas</button>
+      </div>
+      <div id="report-custom-range" class="rpt-dates hidden">
+        <div class="form-group" style="margin:0"><label>Desde</label><input type="date" id="report-date-from" onchange="App.renderReports()"/></div>
+        <div class="form-group" style="margin:0"><label>Hasta</label><input type="date" id="report-date-to" onchange="App.renderReports()"/></div>
+      </div>
+      <div class="rpt-kpis">
+        <div class="rpt-kpi accent"><span class="rpt-kpi-icon">💰</span><span class="rpt-kpi-val" id="kpi-revenue">$0</span><span class="rpt-kpi-lbl">Ingresos</span></div>
+        <div class="rpt-kpi"><span class="rpt-kpi-icon">📋</span><span class="rpt-kpi-val" id="kpi-orders">0</span><span class="rpt-kpi-lbl">Pedidos</span></div>
+        <div class="rpt-kpi"><span class="rpt-kpi-icon">🧾</span><span class="rpt-kpi-val" id="kpi-avg">$0</span><span class="rpt-kpi-lbl">Promedio</span></div>
+        <div class="rpt-kpi"><span class="rpt-kpi-icon">📦</span><span class="rpt-kpi-val" id="kpi-units">0</span><span class="rpt-kpi-lbl">Unidades</span></div>
+      </div>
+      <div class="rpt-card">
+        <div class="rpt-card-head"><span class="rpt-card-title">📈 Ventas por día</span><span class="rpt-card-sub" id="chart-period-label"></span></div>
+        <div class="rpt-chart-wrap"><canvas id="report-bar-chart"></canvas><div id="report-chart-empty" class="rpt-empty hidden">Sin pedidos en este período</div></div>
+      </div>
+      <div class="rpt-card">
+        <div class="rpt-card-head"><span class="rpt-card-title">🏆 Top Productos</span></div>
+        <div id="report-top-products" class="rpt-rank-list"></div>
+      </div>
+      <div class="rpt-card">
+        <div class="rpt-card-head"><span class="rpt-card-title">🏪 Top Tiendas</span></div>
+        <div id="report-top-clients" class="rpt-rank-list"></div>
+      </div>
+      <div class="rpt-card">
+        <div class="rpt-card-head"><span class="rpt-card-title">📋 Pedidos Entregados</span><span class="rpt-card-sub" id="report-orders-count"></span></div>
+        <div id="report-orders-tbody" class="rpt-orders-list"></div>
+        <div id="report-table-empty" class="rpt-empty hidden">No hay pedidos en este período 📋</div>
+      </div>
+    </div>
   </main>
 
   <!-- CARRITO -->
   <div id="cart-panel" class="cart-panel hidden">
-    <div class="cart-header">
-      <h3>🛒 Pedido actual</h3>
-      <button onclick="App.closeCart()">✕</button>
-    </div>
+    <div class="cart-header"><h3>🛒 Pedido actual</h3><button onclick="App.closeCart()">✕</button></div>
     <div id="cart-client-info" class="cart-client-info"></div>
     <div id="cart-items" class="cart-items"></div>
     <div class="cart-footer">
-      <div class="cart-total">
-        <span>Total</span><span id="cart-total-amount">$0.00</span>
-      </div>
+      <div class="cart-total"><span>Total</span><span id="cart-total-amount">$0.00</span></div>
       <button class="btn-primary full" onclick="App.saveOrder()">💾 Guardar Pedido</button>
       <button class="btn-secondary full mt8" onclick="App.closeCart()">Seguir agregando</button>
     </div>
@@ -193,10 +239,7 @@
   <!-- MODAL GENÉRICO -->
   <div id="modal" class="modal-backdrop hidden">
     <div class="modal-box">
-      <div class="modal-header">
-        <h3 id="modal-title">Modal</h3>
-        <button onclick="App.closeModal()">✕</button>
-      </div>
+      <div class="modal-header"><h3 id="modal-title">Modal</h3><button onclick="App.closeModal()">✕</button></div>
       <div id="modal-body" class="modal-body"></div>
     </div>
   </div>
@@ -204,10 +247,7 @@
   <!-- MODAL DETALLE -->
   <div id="order-detail-modal" class="modal-backdrop hidden">
     <div class="modal-box wide">
-      <div class="modal-header">
-        <h3>Detalle del Pedido</h3>
-        <button onclick="App.closeOrderDetail()">✕</button>
-      </div>
+      <div class="modal-header"><h3>Detalle del Pedido</h3><button onclick="App.closeOrderDetail()">✕</button></div>
       <div id="order-detail-body" class="modal-body"></div>
       <div class="modal-footer">
         <button class="btn-secondary" onclick="App.closeOrderDetail()">Cerrar</button>
@@ -218,6 +258,18 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="script.js"></script>
+
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+  <script src="script.js?v=4"></script>
+  <script>
+    // Registrar Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('service-worker.js').catch(e => console.log('SW:', e));
+      });
+    }
+  </script>
 </body>
 </html>

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VendePro — Iniciar Sesión</title>
+
+  <!-- ── PWA ── -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#f97316" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VendePro" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: #0f1117;
+      min-height: 100vh; min-height: 100dvh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 1.2rem;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    .blob { position: fixed; border-radius: 50%; filter: blur(90px); opacity: 0.45; pointer-events: none; z-index: 0; }
+    .blob-1 { width: 500px; height: 500px; background: radial-gradient(circle, #f97316 0%, transparent 65%); top: -180px; right: -150px; animation: blobFloat 9s ease-in-out infinite alternate; }
+    .blob-2 { width: 380px; height: 380px; background: radial-gradient(circle, #6366f1 0%, transparent 65%); bottom: -130px; left: -100px; animation: blobFloat 12s ease-in-out infinite alternate-reverse; }
+    @keyframes blobFloat { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(25px,18px) scale(1.08); } }
+    .login-card {
+      position: relative; z-index: 10;
+      background: rgba(24,28,39,0.88);
+      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255,255,255,0.07); border-radius: 24px;
+      padding: 2.4rem 2rem 2rem; width: 100%; max-width: 400px;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(249,115,22,0.08);
+      animation: cardIn 0.5s cubic-bezier(0.34,1.1,0.64,1);
+    }
+    @keyframes cardIn { from { opacity: 0; transform: translateY(28px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .logo-row { display: flex; align-items: center; gap: 10px; margin-bottom: 0.3rem; }
+    .logo-icon { font-size: 2rem; filter: drop-shadow(0 0 14px #f97316); }
+    .logo-text { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; background: linear-gradient(135deg, #f97316, #fbbf24); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .logo-sub { color: #6b7280; font-size: 0.83rem; margin-bottom: 2rem; line-height: 1.4; }
+    .auth-tabs { display: flex; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 3px; margin-bottom: 1.6rem; gap: 3px; }
+    .auth-tab { flex: 1; padding: 0.55rem; border: none; border-radius: 9px; font-family: 'Syne', sans-serif; font-size: 0.82rem; font-weight: 700; cursor: pointer; background: transparent; color: #6b7280; transition: all 0.18s; }
+    .auth-tab.active { background: linear-gradient(135deg, #f97316, #ea580c); color: #fff; box-shadow: 0 2px 10px rgba(249,115,22,0.4); }
+    .auth-panel { display: none; }
+    .auth-panel.active { display: block; }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #6b7280; margin-bottom: 0.4rem; }
+    .input-wrap { position: relative; }
+    .input-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 0.95rem; pointer-events: none; }
+    .form-group input { width: 100%; background: rgba(255,255,255,0.05); border: 1.5px solid rgba(255,255,255,0.09); color: #eef0f6; border-radius: 10px; padding: 0.78rem 1rem 0.78rem 2.5rem; font-family: 'DM Sans', sans-serif; font-size: 16px; transition: border-color 0.18s, box-shadow 0.18s; -webkit-appearance: none; }
+    .form-group input::placeholder { color: #4b5563; }
+    .form-group input:focus { outline: none; border-color: #f97316; box-shadow: 0 0 0 3px rgba(249,115,22,0.16); background: rgba(249,115,22,0.04); }
+    .form-group input:-webkit-autofill { -webkit-box-shadow: 0 0 0 30px #1a1d2e inset !important; -webkit-text-fill-color: #eef0f6 !important; }
+    .auth-msg { padding: 0.65rem 1rem; border-radius: 10px; font-size: 0.82rem; font-weight: 600; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; animation: shake 0.3s ease; }
+    .auth-msg.error { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; }
+    .auth-msg.success { background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.3); color: #86efac; }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25%,75% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+    .btn-submit { width: 100%; background: linear-gradient(135deg, #f97316, #ea580c); color: #fff; font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; padding: 0.9rem; border-radius: 10px; border: none; cursor: pointer; box-shadow: 0 4px 18px rgba(249,115,22,0.38); letter-spacing: 0.02em; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s; margin-bottom: 0.5rem; min-height: 48px; touch-action: manipulation; }
+    .btn-submit:hover { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(249,115,22,0.48); }
+    .btn-submit:active { transform: scale(0.97); }
+    .btn-submit:disabled { opacity: 0.55; pointer-events: none; }
+    .spin { display: inline-block; animation: vpSpin 0.7s linear infinite; }
+    @keyframes vpSpin { to { transform: rotate(360deg); } }
+    .forgot-link { display: block; text-align: right; font-size: 0.75rem; color: #f97316; cursor: pointer; margin-top: -0.3rem; margin-bottom: 1rem; padding: 0.3rem 0; touch-action: manipulation; }
+    .forgot-link:hover { text-decoration: underline; }
+    .register-hint { text-align: center; color: #4b5563; font-size: 0.75rem; margin-top: 0.5rem; }
+    .register-hint span { color: #f97316; cursor: pointer; font-weight: 700; touch-action: manipulation; }
+    .login-footer { margin-top: 1.5rem; text-align: center; color: #374151; font-size: 0.7rem; position: relative; z-index: 10; }
+    .strength-bar { height: 3px; border-radius: 3px; margin-top: 6px; background: rgba(255,255,255,0.06); overflow: hidden; }
+    .strength-fill { height: 100%; border-radius: 3px; transition: width 0.3s, background 0.3s; width: 0%; }
+    .strength-text { font-size: 0.68rem; color: #6b7280; margin-top: 3px; }
+    /* Install banner */
+    #install-banner { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(24,28,39,0.97); border-top: 1px solid rgba(249,115,22,0.3); padding: 1rem 1.2rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; z-index: 100; backdrop-filter: blur(16px); animation: slideUp 0.4s ease; }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    #install-banner .banner-text { font-size: 0.82rem; color: #d1d5db; line-height: 1.4; }
+    #install-banner .banner-text strong { color: #f97316; font-family: 'Syne', sans-serif; }
+    #install-banner .banner-btns { display: flex; gap: 0.5rem; flex-shrink: 0; }
+    .btn-install { background: linear-gradient(135deg, #f97316, #ea580c); color: #fff; border: none; border-radius: 8px; padding: 0.55rem 1rem; font-size: 0.8rem; font-weight: 700; font-family: 'Syne', sans-serif; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+    .btn-dismiss { background: transparent; color: #6b7280; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 0.55rem 0.75rem; font-size: 0.8rem; cursor: pointer; touch-action: manipulation; }
+    .hidden { display: none !important; }
+    /* Responsive */
+    @media (max-width: 390px) {
+      body { padding: 0.75rem; justify-content: flex-start; padding-top: max(1.5rem, env(safe-area-inset-top)); }
+      .login-card { padding: 1.6rem 1.25rem 1.5rem; border-radius: 20px; }
+      .logo-icon { font-size: 1.6rem; } .logo-text { font-size: 1.65rem; }
+      .logo-sub { font-size: 0.78rem; margin-bottom: 1.4rem; }
+      .auth-tab { font-size: 0.75rem; padding: 0.5rem 0.25rem; }
+    }
+    @media (max-width: 480px) {
+      .blob-1 { width: 280px; height: 280px; top: -100px; right: -80px; }
+      .blob-2 { width: 220px; height: 220px; bottom: -80px; left: -60px; }
+      .form-group { margin-bottom: 0.85rem; }
+      .forgot-link { font-size: 0.78rem; padding: 0.4rem 0; }
+      .register-hint { font-size: 0.78rem; }
+      .auth-tabs { margin-bottom: 1.3rem; }
+    }
+    @supports (padding: max(0px)) {
+      body { padding-left: max(1.2rem, env(safe-area-inset-left)); padding-right: max(1.2rem, env(safe-area-inset-right)); padding-bottom: max(1.2rem, env(safe-area-inset-bottom)); }
+      #install-banner { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+    }
+    @media (max-height: 600px) and (max-width: 896px) {
+      body { justify-content: flex-start; padding-top: 1rem; overflow-y: auto; }
+      .login-card { margin-bottom: 5rem; }
+      .blob-1, .blob-2 { opacity: 0.2; }
+    }
+  </style>
+</head>
+<body>
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+
+  <div class="login-card">
+    <div class="logo-row">
+      <span class="logo-icon">⚡</span>
+      <span class="logo-text">VendePro</span>
+    </div>
+    <p class="logo-sub">Sistema digital de pedidos para proveedores en campo</p>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Iniciar sesión</button>
+      <button class="auth-tab" id="tab-register" onclick="switchTab('register')">Crear cuenta</button>
+    </div>
+
+    <div id="auth-msg" class="auth-msg hidden"></div>
+
+    <!-- LOGIN -->
+    <div class="auth-panel active" id="panel-login">
+      <div class="form-group">
+        <label>Correo electrónico</label>
+        <div class="input-wrap">
+          <span class="input-icon">✉️</span>
+          <input type="email" id="l-email" placeholder="tu@correo.com" autocomplete="email" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Contraseña</label>
+        <div class="input-wrap">
+          <span class="input-icon">🔒</span>
+          <input type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password" />
+        </div>
+      </div>
+      <span class="forgot-link" onclick="sendReset()">¿Olvidaste tu contraseña?</span>
+      <button class="btn-submit" id="btn-login" onclick="doLogin()">Ingresar <span>→</span></button>
+      <p class="register-hint">¿No tienes cuenta? <span onclick="switchTab('register')">Crear cuenta gratis</span></p>
+    </div>
+
+    <!-- REGISTER -->
+    <div class="auth-panel" id="panel-register">
+      <div class="form-group">
+        <label>Tu nombre o empresa</label>
+        <div class="input-wrap">
+          <span class="input-icon">👤</span>
+          <input type="text" id="r-name" placeholder="Ej: Distribuidora López" autocomplete="name" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Correo electrónico</label>
+        <div class="input-wrap">
+          <span class="input-icon">✉️</span>
+          <input type="email" id="r-email" placeholder="tu@correo.com" autocomplete="email" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Contraseña</label>
+        <div class="input-wrap">
+          <span class="input-icon">🔒</span>
+          <input type="password" id="r-pass" placeholder="Mínimo 6 caracteres" autocomplete="new-password" oninput="checkStrength(this.value)" />
+        </div>
+        <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+        <div class="strength-text" id="strength-text"></div>
+      </div>
+      <div class="form-group">
+        <label>Confirmar contraseña</label>
+        <div class="input-wrap">
+          <span class="input-icon">🔒</span>
+          <input type="password" id="r-pass2" placeholder="Repite tu contraseña" autocomplete="new-password" />
+        </div>
+      </div>
+      <button class="btn-submit" id="btn-register" onclick="doRegister()">Crear cuenta <span>✨</span></button>
+      <p class="register-hint">¿Ya tienes cuenta? <span onclick="switchTab('login')">Iniciar sesión</span></p>
+    </div>
+  </div>
+
+  <p class="login-footer">VendePro © 2025 — Datos aislados por usuario · Firebase Auth</p>
+
+  <!-- INSTALL BANNER -->
+  <div id="install-banner" class="hidden">
+    <div class="banner-text">
+      <strong>⚡ Instalar VendePro</strong><br>
+      Agrégala a tu pantalla de inicio
+    </div>
+    <div class="banner-btns">
+      <button class="btn-dismiss" onclick="dismissBanner()">Ahora no</button>
+      <button class="btn-install" onclick="installApp()">Instalar</button>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyB5aBqMgaOSvzcdOu4Ak8CByCTQOENsjrs",
+      authDomain: "vendepro-efa0c.firebaseapp.com",
+      projectId: "vendepro-efa0c",
+      storageBucket: "vendepro-efa0c.firebasestorage.app",
+      messagingSenderId: "230720113724",
+      appId: "1:230720113724:web:bbf4e2e97a57b3f3ec4739"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    auth.onAuthStateChanged(user => { if (user) window.location.replace('home.html'); });
+
+    // Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('service-worker.js').catch(e => console.log('SW:', e));
+      });
+    }
+
+    // Install prompt
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!localStorage.getItem('vp-dismissed')) {
+        document.getElementById('install-banner').classList.remove('hidden');
+      }
+    });
+    function installApp() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(() => {
+        document.getElementById('install-banner').classList.add('hidden');
+        deferredPrompt = null;
+      });
+    }
+    function dismissBanner() {
+      document.getElementById('install-banner').classList.add('hidden');
+      localStorage.setItem('vp-dismissed', '1');
+    }
+    window.addEventListener('appinstalled', () => {
+      document.getElementById('install-banner').classList.add('hidden');
+    });
+
+    function showMsg(text, type = 'error') {
+      const el = document.getElementById('auth-msg');
+      el.textContent = text; el.className = `auth-msg ${type}`;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 5000);
+    }
+    function setLoading(btnId, loading, text = '') {
+      const btn = document.getElementById(btnId);
+      btn.disabled = loading;
+      btn.innerHTML = loading ? '<span class="spin">⏳</span> Espera...' : text;
+    }
+    function switchTab(tab) {
+      document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+      document.getElementById('tab-register').classList.toggle('active', tab === 'register');
+      document.getElementById('panel-login').classList.toggle('active', tab === 'login');
+      document.getElementById('panel-register').classList.toggle('active', tab === 'register');
+      document.getElementById('auth-msg').classList.add('hidden');
+    }
+    function checkStrength(val) {
+      const fill = document.getElementById('strength-fill');
+      const text = document.getElementById('strength-text');
+      if (!val) { fill.style.width = '0'; text.textContent = ''; return; }
+      let score = 0;
+      if (val.length >= 6) score++; if (val.length >= 10) score++;
+      if (/[A-Z]/.test(val)) score++; if (/[0-9]/.test(val)) score++;
+      if (/[^A-Za-z0-9]/.test(val)) score++;
+      const levels = [
+        { pct:'15%', color:'#ef4444', label:'Muy débil' },
+        { pct:'30%', color:'#f97316', label:'Débil' },
+        { pct:'55%', color:'#eab308', label:'Regular' },
+        { pct:'80%', color:'#22c55e', label:'Buena' },
+        { pct:'100%', color:'#10b981', label:'¡Excelente!' },
+      ];
+      const lvl = levels[Math.min(score - 1, 4)] || levels[0];
+      fill.style.width = lvl.pct; fill.style.background = lvl.color;
+      text.textContent = lvl.label; text.style.color = lvl.color;
+    }
+    function firebaseError(code) {
+      const msgs = {
+        'auth/user-not-found': '❌ No existe una cuenta con ese correo',
+        'auth/wrong-password': '❌ Contraseña incorrecta',
+        'auth/invalid-email': '❌ El correo no es válido',
+        'auth/email-already-in-use': '❌ Ese correo ya está registrado',
+        'auth/weak-password': '❌ La contraseña es muy débil (mín. 6 caracteres)',
+        'auth/too-many-requests': '⏳ Demasiados intentos. Espera unos minutos',
+        'auth/network-request-failed': '🌐 Sin conexión. Verifica tu internet',
+        'auth/invalid-credential': '❌ Correo o contraseña incorrectos',
+      };
+      return msgs[code] || `❌ Error: ${code}`;
+    }
+    async function doLogin() {
+      const email = document.getElementById('l-email').value.trim();
+      const pass = document.getElementById('l-pass').value;
+      if (!email || !pass) { showMsg('⚠️ Completa todos los campos'); return; }
+      setLoading('btn-login', true);
+      try { await auth.signInWithEmailAndPassword(email, pass); }
+      catch(e) { showMsg(firebaseError(e.code)); setLoading('btn-login', false, 'Ingresar <span>→</span>'); }
+    }
+    async function doRegister() {
+      const name = document.getElementById('r-name').value.trim();
+      const email = document.getElementById('r-email').value.trim();
+      const pass = document.getElementById('r-pass').value;
+      const pass2 = document.getElementById('r-pass2').value;
+      if (!name) { showMsg('⚠️ Escribe tu nombre o empresa'); return; }
+      if (!email) { showMsg('⚠️ Escribe tu correo'); return; }
+      if (pass.length < 6) { showMsg('❌ La contraseña debe tener al menos 6 caracteres'); return; }
+      if (pass !== pass2) { showMsg('❌ Las contraseñas no coinciden'); return; }
+      setLoading('btn-register', true);
+      try {
+        const cred = await auth.createUserWithEmailAndPassword(email, pass);
+        await cred.user.updateProfile({ displayName: name });
+      } catch(e) { showMsg(firebaseError(e.code)); setLoading('btn-register', false, 'Crear cuenta <span>✨</span>'); }
+    }
+    async function sendReset() {
+      const email = document.getElementById('l-email').value.trim();
+      if (!email) { showMsg('✉️ Primero escribe tu correo arriba', 'error'); return; }
+      try { await auth.sendPasswordResetEmail(email); showMsg('✅ Correo enviado. Revisa tu bandeja.', 'success'); }
+      catch(e) { showMsg(firebaseError(e.code)); }
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      if (document.getElementById('panel-login').classList.contains('active')) doLogin();
+      else doRegister();
+    });
+  </script>
+</body>
+</html>
